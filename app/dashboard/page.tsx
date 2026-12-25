@@ -3,6 +3,18 @@ import { useEffect, useMemo, useState } from "react";
 import ThemeToggle from "../../components/ThemeToggle";
 import { GridIcon, LinkIcon, LockIcon, ReceiptIcon, SearchIcon, CheckIcon, HomeIcon, WalletIcon } from "../../components/icons";
 import { encodePayload, type PaymentLink, type Receipt } from "../../lib/payink";
+import { isExpired } from "../../lib/shortlink";
+
+function displaySlug(url: string, id: string): string {
+  try {
+    const u = new URL(url);
+    return u.pathname.startsWith("/p/") && u.pathname.length > 3
+      ? `${u.host}${u.pathname}`
+      : `${u.host}/p/${id} (long link)`;
+  } catch {
+    return `payink.link/p/${id}`;
+  }
+}
 
 type SavedLink = PaymentLink & { url: string };
 type Filter = "all" | "private" | "public";
@@ -224,16 +236,26 @@ export default function Dashboard() {
                 {visibleLinks.map((l) => (
                   <div className="link-row" key={l.id}>
                     <div>
-                      <div className="slug">payink.link/p/{l.id}</div>
+                      <div className="slug">{displaySlug(l.url, l.id)}</div>
                       <div className="kind">{l.metaAddress ? "Private" : "Public"}</div>
                     </div>
                     <div className="memo-cell">{l.memo || "Payment link"}</div>
                     <div className="amount-cell">{l.amount} {l.asset === "ETH" ? "ETH" : "TOKEN"}</div>
-                    <div className="status-cell">Active · {new Date(l.createdAt).toLocaleDateString("en-GB")}</div>
+                    <div className="status-cell">
+                      {receipts.some((r) => r.linkId === l.id)
+                        ? "Paid"
+                        : isExpired(l.expiresAt)
+                          ? "Expired"
+                          : "Active"} · {new Date(l.createdAt).toLocaleDateString("en-GB")}
+                    </div>
                     <div className="link-actions">
                       <button
                         className="chip-btn"
-                        onClick={async () => { await navigator.clipboard.writeText(l.url); setCopiedId(l.id); }}
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(l.url);
+                          setCopiedId(l.id);
+                          setTimeout(() => setCopiedId(""), 2000);
+                        }}
                       >
                         {copiedId === l.id ? "Copied" : "Copy"}
                       </button>

@@ -29,12 +29,15 @@ export type PaymentLink = {
   recipient?: Address; // public mode
   metaAddress?: string; // private mode: st:eth:0x<66 bytes>
   createdAt: number;
+  expiresAt?: number | null;
 };
 
 export type Receipt = {
   v: 1; linkId: string; amount: string; asset: string; memo?: string;
   txHash: Hex; privateRecipient: boolean; stealthAddress?: Address;
   announceTxHash?: Hex; paidAt: number; chainId: number;
+  // Kept so a failed ERC-5564 announcement can be retried from the receipt.
+  ephemeralPubKey?: Hex; viewTag?: number;
 };
 
 const b64url = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -43,13 +46,25 @@ const unb64url = (s: string) => decodeURIComponent(escape(atob(s.replace(/-/g, "
 export function encodePayload(obj: unknown): string { return b64url(JSON.stringify(obj)); }
 export function decodePayload<T>(s: string): T { return JSON.parse(unb64url(s)) as T; }
 
+export function validateAmount(amount: string): string | null {
+  if (!amount?.trim()) return "Enter an amount.";
+  if (!/^\d+(\.\d+)?$/.test(amount.trim())) return "Use numbers only, like 0.01.";
+  const amt = Number(amount);
+  if (!Number.isFinite(amt) || amt <= 0) return "Enter an amount greater than zero.";
+  if (amt > 1_000_000) return "That amount looks too large for a testnet link.";
+  const decimals = amount.trim().split(".")[1]?.length || 0;
+  if (decimals > 18) return "Too many decimal places (max 18).";
+  return null;
+}
+
 export function validateLink(l: PaymentLink): string | null {
   if (l.v !== 1) return "Unsupported link version.";
-  const amt = Number(l.amount);
-  if (!l.amount || !Number.isFinite(amt) || amt <= 0) return "Enter an amount greater than zero.";
+  const amountError = validateAmount(l.amount);
+  if (amountError) return amountError;
   if (l.asset === "TOKEN" && !TOKEN) return "Token payments are not configured on this deployment.";
   if (l.metaAddress) { try { parseMetaAddress(l.metaAddress); } catch { return "That private address is not valid."; } }
   else if (!l.recipient || !isAddress(l.recipient)) return "Enter a valid recipient address.";
+  if (l.memo && l.memo.length > 80) return "Memo is too long (max 80 characters).";
   return null;
 }
 

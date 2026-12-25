@@ -15,7 +15,9 @@ describe("link payload", () => {
   it("validates amount and recipient", () => {
     expect(validateLink(base)).toBeNull();
     expect(validateLink({ ...base, amount: "0" })).toMatch(/greater than zero/);
-    expect(validateLink({ ...base, amount: "-1" })).toMatch(/greater than zero/);
+    expect(validateLink({ ...base, amount: "-1" })).toMatch(/numbers only/);
+    expect(validateLink({ ...base, amount: "1e3" })).toMatch(/numbers only/);
+    expect(validateLink({ ...base, amount: "" })).toMatch(/Enter an amount/);
     expect(validateLink({ ...base, recipient: "0x123" as never })).toMatch(/valid recipient/);
   });
   it("converts ETH amount to wei", () => { expect(amountToWei(base)).toBe(10_000_000_000_000_000n); });

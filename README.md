@@ -15,11 +15,22 @@ npm test           # unit tests
 
 ## What works
 
-- **Create link** — amount, memo, recipient → shareable link + QR.
-  Link payload lives in the URL fragment (`/p#…`), so no backend/database.
+- **Create link** — amount, memo, recipient, optional expiry → short
+  shareable link + QR: `/p/<id>#k=<key>`. The payment payload is encrypted
+  in the browser (AES-GCM, key only in the URL fragment, never sent to the
+  server) and the ciphertext is stored via `/api/links` in a private Vercel
+  Blob store. A storage leak reveals no amount, memo or recipient; the GCM
+  tag makes records tamper-evident and the id is bound as AAD. Legacy
+  self-contained links (`/p#…`) still work, and creation falls back to one
+  automatically if short-link storage is unavailable. Local dev without a
+  Blob token stores records under `.data/`.
 - **Pay page** — amount largest, network/gas/custody stated before the button,
-  honest privacy line. Connects a browser wallet, switches/adds Ink Sepolia,
-  sends test ETH straight to the recipient, waits for confirmation.
+  honest privacy line, expiry shown. Wallet state machine: no-wallet mobile
+  deep links (MetaMask/Coinbase/Rainbow, full link incl. key), wrong-network
+  switch prompt, connected account + balance, insufficient-balance warning
+  with faucet link, step progress, human error messages, already-paid
+  detection, and retry for a failed private announcement (the payment
+  itself is never silently half-reported).
 - **Private payment** — ERC-5564 stealth recipient: recipient enables private
   receiving once (keys generated in-browser, testnet only), payer derives a
   fresh one-time stealth address, pays it, then posts the announcement to the
@@ -50,7 +61,14 @@ npm test           # unit tests
 
 ## Verified 2026-12-25
 
-- `npm test` 7/7, `tsc --noEmit` clean, `next build` clean (4 routes).
+- `npm test` 17/17 (incl. short-link crypto: round-trip, wrong key, tamper,
+  swapped id, record validation, wallet error mapping), `tsc --noEmit`
+  clean, `next build` clean (8 routes incl. `/api/links`, `/p/[id]`).
+- Localhost E2E: encrypt → POST /api/links 201 → GET ciphertext-only →
+  decrypt round-trip; collision 409, missing 404, invalid 400, past
+  expiry 400. Short URL is ~59 chars vs ~300 for the legacy fragment link.
+  Headless-Chromium screenshots of the short-link pay page (desktop +
+  mobile, no-wallet deep links) and create flow checked visually.
 - Ink Sepolia RPC `eth_chainId` = `0xba5ed` (763373); ERC-5564 announcer has code.
 - Localhost E2E (headless Chromium): created public + private links, opened
   private pay page, no-wallet error handled, dashboard rows, receipt render.

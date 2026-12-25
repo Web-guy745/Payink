@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { isAddress } from "viem";
 import SiteNav, { SiteFooter } from "../components/SiteNav";
-import { LockIcon, CheckIcon } from "../components/icons";
+import { LockIcon } from "../components/icons";
 import {
   encodePayload, validateAmount, validateLink, generateStealthKeys, shortAddr,
   TOKEN, type PaymentLink,
@@ -183,68 +183,38 @@ export default function Home() {
 
   return (
     <>
-      <SiteNav />
-      <main className="landing">
+      <SiteNav minimal />
+      <main className="landing minimal">
         <section className="hero">
           <p className="eyebrow">Payink on Ink · Testnet</p>
           <h1>Get paid with a link.</h1>
-          <p className="sub">
-            Create a short link. Share it anywhere. They pay on Ink Sepolia, straight
-            to your wallet, with no account and no custody. Private when you want it.
-          </p>
+          <p className="sub">Share a link. Test {symbol} lands straight in your wallet.</p>
           <div className="hero-actions">
             <a className="btn" href="#create">Create a payment link</a>
-            <a className="btn ghost" href="/dashboard">See the dashboard</a>
           </div>
-          <p className="hero-caption">Free to create · Ink Sepolia testnet · You approve in your wallet</p>
         </section>
 
-        <section className="showcase" id="preview" aria-label="Payment request preview">
-          <div>
+        <section className="showcase minimal-card" id="preview" aria-label="Payment request preview">
+          <div className="request-head">
             <p className="eyebrow">{created ? "Your link is ready" : "Payment request"}</p>
-            <div className="showcase-amount">{displayAmount} {symbol}</div>
-            <p className="showcase-memo">
-              {memo || "Your memo here"} · Ink Sepolia
-              {created && expiryLabel(created.expiresAt) ? ` · ${expiryLabel(created.expiresAt)}` : ""}
-            </p>
-            <div style={{ marginTop: 16 }}>
-              <div className="detail"><span>You receive</span><span>{displayAmount} {symbol}</span></div>
-              <div className="detail"><span>Network</span><span>Ink Sepolia (testnet)</span></div>
-              <div className="detail"><span>Gas</span><span>Paid in test ETH by payer</span></div>
-              <div className="detail"><span>Recipient</span><span>{isPrivate ? "Private recipient" : "Public address"}</span></div>
-            </div>
-            <div className="honest">
-              {isPrivate
-                ? "Their address stays private. Your wallet, the amount and the time are public on Ink."
-                : "Wallet, recipient, amount and time are public on Ink. Turn on private payment to hide the recipient."}
-            </div>
-            {created ? (
-              <>
-                <div className="linkbox short" aria-label="Your payment link">{created.url}</div>
-                <p className="caption" style={{ marginTop: 8 }}>
-                  {created.short
-                    ? "Short link. Payment details are encrypted; the key after #k= never reaches our server. Anyone with the full link can open it, so share it like an invoice."
-                    : "Self-contained link. Payment details travel inside the link itself."}
-                </p>
-                <div className="share-row">
-                  <button className="btn btn-small" onClick={copyLink}>{copied ? "Copied" : "Copy link"}</button>
-                  <button className="btn ghost btn-small" onClick={shareLink}>Share</button>
-                  <a className="btn ghost btn-small" href={created.url}>Open pay page</a>
-                  <button className="btn ghost btn-small" onClick={createAnother}>Create another</button>
-                </div>
-              </>
-            ) : (
-              <a className="btn full" href="#create">Pay {displayAmount} {symbol}</a>
-            )}
-            {notice && <p className="notice" role="status" style={{ marginTop: 16 }}>{notice}</p>}
+            <span className="privacy-pill">
+              {isPrivate ? <><LockIcon /> Private recipient</> : "Public recipient"}
+            </span>
           </div>
-          <div className="showcase-side">
+          <div className="request-main">
+            <div>
+              <div className="showcase-amount">{displayAmount} {symbol}</div>
+              <p className="showcase-memo">
+                {memo || "Your memo here"} · Ink Sepolia
+                {created && expiryLabel(created.expiresAt) ? ` · ${expiryLabel(created.expiresAt)}` : ""}
+              </p>
+            </div>
             <div className="qr-box">
               {qr ? (
                 <img src={qr} alt="QR code for your payment link" />
               ) : (
                 <div className="qr-placeholder">
-                  <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                     <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
                     <rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 20h1M14 20h3" />
                   </svg>
@@ -252,38 +222,45 @@ export default function Home() {
                 </div>
               )}
             </div>
-            {qr && (
-              <a className="btn ghost btn-small" style={{ marginTop: 12 }} href={qr} download="payink-qr.png">
-                Download QR
-              </a>
-            )}
-            <h2>Scan. Approve. Done.</h2>
-            <ul className="feature-list">
-              <li>
-                <span className="feature-icon"><LockIcon /></span>
-                <div><strong>Private recipient</strong><span>Fresh address for every payment.</span></div>
-              </li>
-              <li>
-                <span className="feature-icon"><CheckIcon /></span>
-                <div><strong>No account</strong><span>Short link, encrypted details, key stays with you.</span></div>
-              </li>
-              <li>
-                <span className="feature-icon"><CheckIcon /></span>
-                <div><strong>No custody</strong><span>Funds go straight to your wallet.</span></div>
-              </li>
-            </ul>
-            <p className="showcase-link">{created?.url || "Your short payment link will appear here once created."}</p>
           </div>
+          {created ? (
+            <>
+              <div className="linkbox short" aria-label="Your payment link">{created.url}</div>
+              <p className="caption request-note">
+                {created.short
+                  ? "Short link. Details are encrypted; the key after #k= never reaches our server. Anyone with the full link can open it, so share it like an invoice."
+                  : "Self-contained link. Payment details travel inside the link itself."}
+              </p>
+              <div className="share-row">
+                <button className="btn btn-small" onClick={copyLink}>{copied ? "Copied" : "Copy link"}</button>
+                <button className="btn ghost btn-small" onClick={shareLink}>Share</button>
+                <a className="btn ghost btn-small" href={created.url}>Open pay page</a>
+                {qr && <a className="btn ghost btn-small" href={qr} download="payink-qr.png">Download QR</a>}
+                <button className="btn ghost btn-small" onClick={createAnother}>Create another</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="linkbox placeholder-link">Your short payment link will appear here once created.</div>
+              <a className="btn full" href="#create">Pay {displayAmount} {symbol}</a>
+            </>
+          )}
+          <p className="honest-line">
+            {isPrivate
+              ? "Their address stays private. Amount and time are public on Ink."
+              : "Wallet, recipient, amount and time are public on Ink."}
+          </p>
+          {notice && <p className="notice" role="status">{notice}</p>}
         </section>
+        <p className="trust-line">Private recipient · No account · No custody</p>
 
         <section className="create-section" id="create">
           <div className="create-head">
-            <p className="eyebrow">Create</p>
             <h2>Make your link.</h2>
           </div>
-          <div className="create-grid">
+          <div className="create-single">
             <section className="card" aria-label="Create a payment link">
-              <h3>Create a link</h3>
+              <h3 className="sr-only">Create a link</h3>
               <p className="muted small" style={{ marginTop: 8 }}>
                 Testnet only. Amounts are in test {symbol} on Ink Sepolia.
               </p>
@@ -378,40 +355,6 @@ export default function Home() {
               </p>
             </section>
 
-            <aside className="card side-card" aria-label="Private payment">
-              <img className="guardian" src="/guardian-private.png" alt="Guardian, the Payink mascot, holding a lock" />
-              <h3>Private when you want.</h3>
-              <p>
-                Private payment sends to a fresh one-time address, so your wallet
-                stays hidden. The sender, amount and time stay public on Ink.
-                Private recipient, never anonymous.
-              </p>
-              <p>Payink never holds your funds. Every payment goes straight to the recipient.</p>
-            </aside>
-          </div>
-        </section>
-
-        <section className="how-section" id="how">
-          <div className="create-head" style={{ marginBottom: 0 }}>
-            <p className="eyebrow">How it works</p>
-            <h2>Three taps. No account.</h2>
-          </div>
-          <div className="how-grid">
-            <div className="card">
-              <span className="feature-icon"><CheckIcon /></span>
-              <h3>1. Create</h3>
-              <p>Set an amount and memo. Choose a public address or a private recipient, and how long the link lives.</p>
-            </div>
-            <div className="card">
-              <span className="feature-icon"><CheckIcon /></span>
-              <h3>2. Share</h3>
-              <p>Send the short link or QR anywhere. Details are encrypted; the key travels inside the link, never to our server.</p>
-            </div>
-            <div className="card">
-              <span className="feature-icon"><LockIcon /></span>
-              <h3>3. Get paid</h3>
-              <p>They approve in their wallet on Ink Sepolia. Funds land straight with you.</p>
-            </div>
           </div>
         </section>
       </main>

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import ThemeToggle from "../../components/ThemeToggle";
-import { GridIcon, LinkIcon, LockIcon, ReceiptIcon, SearchIcon, CheckIcon, HomeIcon, WalletIcon } from "../../components/icons";
+import { GridIcon, LinkIcon, LockIcon, ReceiptIcon, CheckIcon } from "../../components/icons";
 import { encodePayload, type PaymentLink, type Receipt } from "../../lib/payink";
 import { isExpired } from "../../lib/shortlink";
 
@@ -17,8 +17,6 @@ function displaySlug(url: string, id: string): string {
 }
 
 type SavedLink = PaymentLink & { url: string };
-type Filter = "all" | "private" | "public";
-type Range = 30 | 90 | 365;
 
 function greeting() {
   const h = new Date().getHours();
@@ -41,9 +39,6 @@ export default function Dashboard() {
   const [links, setLinks] = useState<SavedLink[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [privateOn, setPrivateOn] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [range, setRange] = useState<Range>(30);
-  const [query, setQuery] = useState("");
   const [copiedId, setCopiedId] = useState("");
 
   useEffect(() => {
@@ -60,10 +55,9 @@ export default function Dashboard() {
     .filter((r) => { const d = new Date(r.paidAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); })
     .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
   const privateCount = receipts.filter((r) => r.privateRecipient).length;
-  const privatePct = receipts.length ? Math.round((privateCount / receipts.length) * 100) : 0;
-  const privateLinks = links.filter((l) => l.metaAddress).length;
 
   const chart = useMemo(() => {
+    const range = 30;
     const cutoff = Date.now() - range * 24 * 60 * 60 * 1000;
     const inRange = receipts.filter((r) => r.paidAt >= cutoff).sort((a, b) => a.paidAt - b.paidAt);
     let cumulative = 0;
@@ -79,34 +73,19 @@ export default function Dashboard() {
       : `M ${PAD} ${H - 24} L ${W - PAD} ${H - 24}`;
     const area = `${line} L ${W - PAD} ${H - 24} Z`;
     return { line, area, coords, total: cumulative, count: inRange.length, W, H };
-  }, [receipts, range]);
-
-  const visibleLinks = links.filter((l) => {
-    if (filter === "private" && !l.metaAddress) return false;
-    if (filter === "public" && l.metaAddress) return false;
-    const q = query.trim().toLowerCase();
-    if (q && !`${l.memo || ""} ${l.id} ${l.amount}`.toLowerCase().includes(q)) return false;
-    return true;
-  });
+  }, [receipts]);
 
   return (
     <div className="dash">
-      <aside className="sidebar">
+      <aside className="sidebar slim">
         <a href="/" aria-label="Payink on Ink home"><img className="logo" src="/logo-mono-black.png" alt="payink" /></a>
         <a className="side-item active" href="#overview"><GridIcon /> Overview</a>
         <a className="side-item" href="#links"><LinkIcon /> Payment links</a>
-        <a className="side-item" href="#inbox"><LockIcon /> Private inbox</a>
-        <a className="side-item" href="#inbox"><ReceiptIcon /> Receipts</a>
-        <a className="side-item" href="/#create"><WalletIcon /> Create link</a>
+        <a className="side-item" href="#recent"><LockIcon /> Private inbox</a>
+        <a className="side-item" href="#recent"><ReceiptIcon /> Receipts</a>
         <div className="spacer" />
-        <ThemeToggle labelled />
-        <div className="private-card">
-          <LockIcon />
-          <h3>{privateOn ? "Private receiving is on" : "Private receiving is off"}</h3>
-          <p>{privateOn
-            ? "Payments land at fresh addresses. Your wallet stays hidden."
-            : "Enable it when creating a private link. Your wallet stays hidden."}</p>
-        </div>
+        <p className="private-line"><LockIcon /> {privateOn ? "Private receiving on" : "Private receiving off"}</p>
+        <ThemeToggle />
       </aside>
 
       <div>
@@ -117,7 +96,7 @@ export default function Dashboard() {
           <a className="btn btn-nav" href="/#create">+ New link</a>
         </div>
 
-        <main className="dash-main" id="overview">
+        <main className="dash-main minimal" id="overview">
           <div className="dash-head">
             <div>
               <h1>{greeting()}</h1>
@@ -125,155 +104,115 @@ export default function Dashboard() {
                 {now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · Ink Sepolia testnet
               </p>
             </div>
-            <div className="dash-tools">
-              <div className="search-box">
-                <SearchIcon />
-                <input
-                  type="search" placeholder="Search links, receipts" aria-label="Search links and receipts"
-                  value={query} onChange={(e) => setQuery(e.target.value)}
-                />
-              </div>
-              <a className="btn btn-nav" href="/#create">+ New link</a>
-            </div>
+            <a className="btn btn-nav dash-new" href="/#create">+ New link</a>
           </div>
 
-          <section className="stats" aria-label="Summary">
-            <div className="stat hero-stat">
-              <p className="eyebrow">Received · {monthName}</p>
-              <div className="value">{fmt(receivedThisMonth)} ETH</div>
-              <p className="note">Testnet · stored in this browser</p>
-            </div>
-            <div className="stat">
-              <p className="eyebrow">Private payments</p>
-              <div className="value">{privateCount}</div>
-              <p className="note">of {receipts.length} payments · {privatePct}%</p>
-            </div>
-            <div className="stat">
-              <p className="eyebrow">Active links</p>
-              <div className="value">{links.length}</div>
-              <p className="note">{privateLinks} private · {links.length - privateLinks} public</p>
-            </div>
-            <div className="stat">
-              <p className="eyebrow">Receipts</p>
-              <div className="value">{receipts.length}</div>
-              <p className="note">Verified on Ink Sepolia</p>
-            </div>
+          <section className="hero-number" aria-label="Summary">
+            <p className="eyebrow">Received · {monthName}</p>
+            <div className="value">{fmt(receivedThisMonth)} ETH</div>
+            <p className="stat-line">
+              {privateCount} private payment{privateCount === 1 ? "" : "s"} · {links.length} active link{links.length === 1 ? "" : "s"} · {receipts.length} receipt{receipts.length === 1 ? "" : "s"}
+            </p>
           </section>
 
-          <div className="dash-mid">
-            <section className="card" aria-label="Received chart">
+          <section className="card overview-panel" aria-label="Received and recent payments">
+            <div className="chart-col">
               <div className="panel-head">
                 <h2>Received</h2>
-                <div className="pills" role="group" aria-label="Chart range">
-                  {([30, 90, 365] as Range[]).map((r) => (
-                    <button key={r} className={range === r ? "active" : ""} onClick={() => setRange(r)} aria-pressed={range === r}>
-                      {r === 365 ? "Year" : `${r} days`}
-                    </button>
-                  ))}
-                </div>
+                <span className="muted small">30 days</span>
               </div>
               <div className="chart">
-                <svg viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={`Cumulative received over ${range} days: ${fmt(chart.total)}`}>
-                  {[0.25, 0.55, 0.85].map((f) => (
-                    <line key={f} x1="8" x2={chart.W - 8} y1={chart.H * f} y2={chart.H * f} stroke="var(--hair)" strokeWidth="1" />
-                  ))}
+                <svg viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={`Cumulative received over 30 days: ${fmt(chart.total)}`}>
                   <path d={chart.area} fill="var(--chart-fill)" stroke="none" />
                   <path d={chart.line} fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
                   {chart.coords.map(([x, y], i) => (
                     <circle key={i} cx={x} cy={y} r="4.5" fill="var(--surface)" stroke="var(--text)" strokeWidth="2.5" />
                   ))}
                 </svg>
-                {chart.count === 0
-                  ? <p className="chart-empty">No payments in this range yet. Create a link and share it to get started.</p>
-                  : <p className="chart-empty">{fmt(chart.total)} received across {chart.count} payment{chart.count === 1 ? "" : "s"}.</p>}
+                <p className="chart-empty">
+                  {chart.count === 0
+                    ? "No payments in the last 30 days yet."
+                    : `${fmt(chart.total)} received across ${chart.count} payment${chart.count === 1 ? "" : "s"}.`}
+                </p>
               </div>
-            </section>
+            </div>
 
-            <section className="card" id="inbox" aria-label="Private inbox">
-              <div className="panel-head">
-                <h2>Private inbox</h2>
-                <span className="muted small">{receipts.length} total</span>
-              </div>
+            <div className="recent-col" id="recent">
+              <div className="panel-head"><h2>Recent</h2></div>
               {receipts.length === 0 ? (
-                <p className="empty">No payments yet. Private payments will land here, recipient hidden.</p>
+                <p className="row-box empty-box">No payments yet. Private payments will land here, recipient hidden.</p>
               ) : (
-                <ul className="inbox-list">
-                  {receipts.slice(0, 6).map((r) => (
+                <ul className="boxed-list">
+                  {receipts.slice(0, 3).map((r) => (
                     <li key={r.txHash}>
-                      <span className="feature-icon">{r.privateRecipient ? <LockIcon /> : <CheckIcon />}</span>
-                      <div className="grow">
-                        <strong>{r.privateRecipient ? "Private payment received" : "Payment received"}</strong>
-                        <div className="meta">{r.memo || "Payment"} · {relTime(r.paidAt)}</div>
-                      </div>
-                      <span className="amt">+{r.amount} {r.asset}</span>
-                      <a className="chip-btn" href={`/receipt#${encodePayload(r)}`}>Receipt</a>
+                      <a className="row-box" href={`/receipt#${encodePayload(r)}`} aria-label={`Receipt for ${r.amount} ${r.asset}`}>
+                        <span className="row-disc">{r.privateRecipient ? <LockIcon /> : <CheckIcon />}</span>
+                        <span className="grow">
+                          <strong>{r.privateRecipient ? "Private payment" : "Payment"}</strong>
+                          <span className="meta">{r.memo || "Payment"} · {relTime(r.paidAt)}</span>
+                        </span>
+                        <span className="amt">+{r.amount} {r.asset}</span>
+                      </a>
                     </li>
                   ))}
                 </ul>
               )}
-            </section>
-          </div>
+            </div>
+          </section>
 
           <section className="card links-panel" id="links" aria-label="Payment links">
             <div className="panel-head">
               <h2>Payment links</h2>
-              <div className="pills" role="group" aria-label="Filter links">
-                {(["all", "private", "public"] as Filter[]).map((f) => (
-                  <button key={f} className={filter === f ? "active" : ""} onClick={() => setFilter(f)} aria-pressed={filter === f}>
-                    {f[0].toUpperCase() + f.slice(1)}
-                  </button>
-                ))}
-              </div>
+              {links.length > 3 && <span className="muted small">{links.length} total</span>}
             </div>
-            {visibleLinks.length === 0 ? (
-              <p className="empty">
-                {links.length === 0
-                  ? <>No links yet. <a href="/#create">Create your first link</a>.</>
-                  : "No links match this filter or search."}
-              </p>
+            {links.length === 0 ? (
+              <p className="row-box empty-box">No links yet. <a href="/#create">Create your first link</a>.</p>
             ) : (
-              <div className="link-rows">
-                {visibleLinks.map((l) => (
-                  <div className="link-row" key={l.id}>
-                    <div>
-                      <div className="slug">{displaySlug(l.url, l.id)}</div>
-                      <div className="kind">{l.metaAddress ? "Private" : "Public"}</div>
-                    </div>
-                    <div className="memo-cell">{l.memo || "Payment link"}</div>
-                    <div className="amount-cell">{l.amount} {l.asset === "ETH" ? "ETH" : "TOKEN"}</div>
-                    <div className="status-cell">
-                      {receipts.some((r) => r.linkId === l.id)
-                        ? "Paid"
-                        : isExpired(l.expiresAt)
-                          ? "Expired"
-                          : "Active"} · {new Date(l.createdAt).toLocaleDateString("en-GB")}
-                    </div>
-                    <div className="link-actions">
-                      <button
-                        className="chip-btn"
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(l.url);
-                          setCopiedId(l.id);
-                          setTimeout(() => setCopiedId(""), 2000);
-                        }}
-                      >
-                        {copiedId === l.id ? "Copied" : "Copy"}
-                      </button>
-                      <a className="chip-btn" href={l.url}>Open</a>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <ul className="boxed-list">
+                {links.map((l) => {
+                  const status = receipts.some((r) => r.linkId === l.id)
+                    ? "Paid"
+                    : isExpired(l.expiresAt) ? "Expired" : "Active";
+                  const amount = `${l.amount} ${l.asset === "ETH" ? "ETH" : "TOKEN"}`;
+                  return (
+                    <li key={l.id}>
+                      <div className="row-box link-box">
+                        <span className="row-disc">{l.metaAddress ? <LockIcon /> : <LinkIcon />}</span>
+                        <span className="grow">
+                          <a className="slug" href={l.url}>{displaySlug(l.url, l.id)}</a>
+                          <span className="meta">
+                            {l.memo || "Payment link"} · {l.metaAddress ? "Private" : "Public"}
+                            <span className="meta-extra"> · {amount} · {status}</span>
+                          </span>
+                        </span>
+                        <span className="amt link-amt">{amount}</span>
+                        <span className="status-cell">{status}</span>
+                        <button
+                          className="copy-btn"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(l.url);
+                            setCopiedId(l.id);
+                            setTimeout(() => setCopiedId(""), 2000);
+                          }}
+                        >
+                          {copiedId === l.id ? "Copied" : "Copy"}
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
+          <p className="dash-foot">Private recipient, amount and time public on Ink. Payink never holds your funds.</p>
         </main>
       </div>
 
       <nav className="bottom-nav" aria-label="Dashboard">
-        <a className="active" href="#overview"><HomeIcon /> Overview</a>
+        <a className="active" href="#overview"><GridIcon /> Overview</a>
         <a href="#links"><LinkIcon /> Links</a>
-        <a href="#inbox"><LockIcon /> Inbox</a>
-        <a href="/#create"><WalletIcon /> Create</a>
+        <a href="#recent"><LockIcon /> Inbox</a>
+        <a href="#recent"><ReceiptIcon /> Receipts</a>
       </nav>
     </div>
   );

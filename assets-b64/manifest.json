@@ -1,0 +1,30 @@
+{
+  "guardian-private.png": {
+    "sha256": "9fdca483721704b64b6b1dd63b01445e932d8a18535337a2433c5d29c2e86d76",
+    "bytes": 314197
+  },
+  "guardian-success.png": {
+    "sha256": "f6f01670d41e5813bfc469d45694830c0c4cfeace786492e1daf922abb6fd5a6",
+    "bytes": 351539
+  },
+  "guardian-wave.png": {
+    "sha256": "a5eed7b82147c886e056cd9cf67b7278e637de2648cbad0a475bed946c8fb467",
+    "bytes": 322127
+  },
+  "logo-dark.png": {
+    "sha256": "b37d2857adbc6b9d3e66bf3838cf0da37eefc690d646895021d181faa8f56d5c",
+    "bytes": 497372
+  },
+  "logo-light.png": {
+    "sha256": "f809a5cd35ba434b9b5c6686aea4d873ef256dfc1a64cb31ffebe85abea8a59c",
+    "bytes": 312794
+  },
+  "logo-mono-black.png": {
+    "sha256": "9befa982b0200f8862738ccd6eab6818cf5385035347db85bcc772d28fef1574",
+    "bytes": 11453
+  },
+  "shade.png": {
+    "sha256": "52c506cd0e4c528805b948e2d2d7a9d92936b8dd65ea0d3e79be2a4372eafcf5",
+    "bytes": 916271
+  }
+}

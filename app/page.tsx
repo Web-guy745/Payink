@@ -33,6 +33,7 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
   const [hasKeys, setHasKeys] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -174,6 +175,7 @@ export default function Home() {
     setQr("");
     setMemo("");
     setNotice("");
+    setStep(1);
     document.getElementById("create")?.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -185,18 +187,35 @@ export default function Home() {
     <>
       <SiteNav minimal />
       <main className="landing minimal">
-        <section className="hero">
-          <p className="eyebrow">Payink on Ink · Testnet</p>
-          <h1>Get paid with a link.</h1>
-          <p className="sub">Share a link. Test {symbol} lands straight in your wallet.</p>
-          <div className="hero-actions">
-            <a className="btn" href="#create">Create a payment link</a>
+        <section className="eraora-hero">
+          <div className="eraora-copy">
+            <h1>Get paid<br />with a<br /><span className="hl" data-text="link.">link.</span></h1>
+            <div className="eraora-rule" aria-hidden="true" />
+            <p className="eraora-sub">
+              One link. Straight to your wallet.<br />
+              Private if you want.
+            </p>
+            <a className="eraora-cta" href="#create">
+              <span>create link</span>
+              <span aria-hidden="true">›</span>
+            </a>
+            <p className="eraora-note">Payink on Ink · Ink Sepolia testnet · test {symbol}</p>
+          </div>
+          <div className="eraora-visual" aria-hidden="true">
+            <div className="eraora-stem" />
+            <svg className="eraora-ring" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+              <circle cx="100" cy="100" r="88" stroke="currentColor" strokeWidth="9" strokeLinecap="round" strokeDasharray="492 61" transform="rotate(38 100 100)" />
+              <circle cx="176" cy="52" r="7" fill="currentColor" />
+              <circle cx="188" cy="104" r="7" fill="currentColor" />
+            </svg>
+            <img className="eraora-guardian" src="/guardian-wave.png" alt="" />
           </div>
         </section>
 
-        <section className="showcase minimal-card" id="preview" aria-label="Payment request preview">
+        {created && (
+        <section className="showcase minimal-card" id="preview" aria-label="Your payment link">
           <div className="request-head">
-            <p className="eyebrow">{created ? "Your link is ready" : "Payment request"}</p>
+            <p className="eyebrow">Your link is ready</p>
             <span className="privacy-pill">
               {isPrivate ? <><LockIcon /> Private recipient</> : "Public recipient"}
             </span>
@@ -206,7 +225,7 @@ export default function Home() {
               <div className="showcase-amount">{displayAmount} {symbol}</div>
               <p className="showcase-memo">
                 {memo || "Your memo here"} · Ink Sepolia
-                {created && expiryLabel(created.expiresAt) ? ` · ${expiryLabel(created.expiresAt)}` : ""}
+                {expiryLabel(created.expiresAt) ? ` · ${expiryLabel(created.expiresAt)}` : ""}
               </p>
             </div>
             <div className="qr-box">
@@ -223,8 +242,6 @@ export default function Home() {
               )}
             </div>
           </div>
-          {created ? (
-            <>
               <div className="linkbox short" aria-label="Your payment link">{created.url}</div>
               <p className="caption request-note">
                 {created.short
@@ -238,13 +255,6 @@ export default function Home() {
                 {qr && <a className="btn ghost btn-small" href={qr} download="payink-qr.png">Download QR</a>}
                 <button className="btn ghost btn-small" onClick={createAnother}>Create another</button>
               </div>
-            </>
-          ) : (
-            <>
-              <div className="linkbox placeholder-link">Your short payment link will appear here once created.</div>
-              <a className="btn full" href="#create">Pay {displayAmount} {symbol}</a>
-            </>
-          )}
           <p className="honest-line">
             {isPrivate
               ? "Their address stays private. Amount and time are public on Ink."
@@ -252,109 +262,147 @@ export default function Home() {
           </p>
           {notice && <p className="notice" role="status">{notice}</p>}
         </section>
-        <p className="trust-line">Private recipient · No account · No custody</p>
+        )}
 
         <section className="create-section" id="create">
           <div className="create-head">
             <h2>Make your link.</h2>
           </div>
           <div className="create-single">
-            <section className="card" aria-label="Create a payment link">
+            <section className="card create-card" aria-label="Create a payment link" data-step={step}>
               <h3 className="sr-only">Create a link</h3>
-              <p className="muted small" style={{ marginTop: 8 }}>
+              <div className="create-progress" aria-hidden="true">
+                <span>{step} of 2</span>
+                <div className="progress-track"><div className="progress-fill" style={{ width: step === 1 ? "50%" : "100%" }} /></div>
+              </div>
+              <p className="muted small create-note">
                 Testnet only. Amounts are in test {symbol} on Ink Sepolia.
               </p>
-              <label htmlFor="amount">Amount</label>
-              <div className="row">
-                <input
-                  id="amount" inputMode="decimal" autoComplete="off" value={amount}
-                  aria-invalid={Boolean(amountError)} aria-describedby={amountError ? "amount-error" : undefined}
-                  onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-                  onBlur={() => setTouched((t) => ({ ...t, amount: true }))}
-                />
-                <select aria-label="Asset" value={asset} onChange={(e) => setAsset(e.target.value as never)} style={{ flex: "0 0 120px" }}>
-                  <option value="ETH">ETH</option>
-                  {TOKEN && <option value="TOKEN">{TOKEN.symbol}</option>}
-                </select>
-              </div>
-              <div className="chip-row" role="group" aria-label="Quick amounts">
-                {QUICK_AMOUNTS.map((q) => (
-                  <button key={q} type="button" className={`amount-chip${amount === q ? " active" : ""}`} onClick={() => setAmount(q)}>
-                    {q}
-                  </button>
-                ))}
-              </div>
-              {amountError && <p className="field-error" id="amount-error" role="alert">{amountError}</p>}
 
-              <label htmlFor="memo">Memo (optional)</label>
-              <input id="memo" value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="Invoice #42" maxLength={80} />
-              <p className="caption" style={{ marginTop: 6 }}>{memo.length}/80 · shown to the payer</p>
-
-              <label htmlFor="expiry">Link expiry</label>
-              <select
-                id="expiry"
-                value={expiryDays === null ? "never" : String(expiryDays)}
-                onChange={(e) => setExpiryDays(e.target.value === "never" ? null : Number(e.target.value))}
-              >
-                {EXPIRY_OPTIONS.map((o) => (
-                  <option key={o.label} value={o.days === null ? "never" : o.days}>{o.label}</option>
-                ))}
-              </select>
-
-              <div className="toggle-row" id="private">
-                <div>
-                  <strong>Private payment</strong>
-                  <div className="muted small">Recipient address stays hidden. Amount stays visible.</div>
-                </div>
-                <button type="button" className="switch" role="switch" aria-checked={isPrivate} aria-label="Private payment" onClick={() => setIsPrivate(!isPrivate)} />
-              </div>
-              {isPrivate ? (
-                <>
-                  <label htmlFor="meta">Your private address</label>
+              <div className="step-panel step-1">
+                <label htmlFor="amount">Amount</label>
+                <div className="row">
                   <input
-                    id="meta" value={metaAddress} placeholder="st:eth:0x…" autoComplete="off" spellCheck={false}
-                    aria-invalid={Boolean(metaError)} aria-describedby={metaError ? "meta-error" : undefined}
-                    onChange={(e) => setMetaAddress(e.target.value)}
-                    onBlur={() => setTouched((t) => ({ ...t, meta: true }))}
+                    id="amount" inputMode="decimal" autoComplete="off" value={amount}
+                    aria-invalid={Boolean(amountError)} aria-describedby={amountError ? "amount-error" : undefined}
+                    onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+                    onBlur={() => setTouched((t) => ({ ...t, amount: true }))}
                   />
-                  {metaError && <p className="field-error" id="meta-error" role="alert">{metaError}</p>}
-                  <div className="share-row">
-                    <button className="btn ghost btn-small" onClick={enablePrivateReceiving}>
-                      {hasKeys ? "Replace private keys" : "Enable private receiving"}
-                    </button>
-                    {hasKeys && (
-                      <button className="btn ghost btn-small" onClick={backupKeys}>Download key backup</button>
+                  <div className="chip-row asset-chips" role="group" aria-label="Asset">
+                    <button type="button" className={`amount-chip${asset === "ETH" ? " active" : ""}`} aria-pressed={asset === "ETH"} onClick={() => setAsset("ETH")}>ETH</button>
+                    {TOKEN && (
+                      <button type="button" className={`amount-chip${asset === "TOKEN" ? " active" : ""}`} aria-pressed={asset === "TOKEN"} onClick={() => setAsset("TOKEN")}>{TOKEN.symbol}</button>
                     )}
                   </div>
-                  <p className="caption" style={{ marginTop: 8 }}>
-                    Testnet keys are stored in this browser only. Lose them and private payments cannot be found. No reset.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <label htmlFor="recipient">Recipient address</label>
-                  <div className="row">
-                    <input
-                      id="recipient" value={recipient} placeholder="0x…" autoComplete="off" spellCheck={false}
-                      aria-invalid={Boolean(recipientError)} aria-describedby={recipientError ? "recipient-error" : undefined}
-                      onChange={(e) => setRecipient(e.target.value)}
-                      onBlur={() => setTouched((t) => ({ ...t, recipient: true }))}
-                    />
-                    <button type="button" className="btn ghost" style={{ flex: "0 0 auto" }} onClick={pasteRecipient}>Paste</button>
+                </div>
+                <div className="chip-row" role="group" aria-label="Quick amounts">
+                  {QUICK_AMOUNTS.map((q) => (
+                    <button key={q} type="button" className={`amount-chip${amount === q ? " active" : ""}`} onClick={() => setAmount(q)}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+                {amountError && <p className="field-error" id="amount-error" role="alert">{amountError}</p>}
+
+                <label htmlFor="memo">Memo (optional)</label>
+                <input id="memo" value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="Invoice #42" maxLength={80} />
+                <p className="caption" style={{ marginTop: 6 }}>{memo.length}/80 · shown to the payer</p>
+
+                <label id="expiry-label">Link expiry</label>
+                <div className="chip-row" role="group" aria-labelledby="expiry-label">
+                  {EXPIRY_OPTIONS.map((o) => (
+                    <button
+                      key={o.label} type="button"
+                      className={`amount-chip${expiryDays === o.days ? " active" : ""}`}
+                      aria-pressed={expiryDays === o.days}
+                      onClick={() => setExpiryDays(o.days)}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="toggle-row" id="private">
+                  <div>
+                    <strong>Private payment</strong>
+                    <div className="muted small">Recipient address stays hidden. Amount stays visible.</div>
                   </div>
-                  {recipientError
-                    ? <p className="field-error" id="recipient-error" role="alert">{recipientError}</p>
-                    : recipientValid && <p className="field-ok">Receiving at {shortAddr(recipient.trim())} on Ink Sepolia.</p>}
-                </>
-              )}
-              <button className="btn full" style={{ marginTop: 24 }} onClick={create} disabled={creating} aria-busy={creating}>
-                {creating ? "Creating your short link…" : "Create link"}
-              </button>
+                  <button type="button" className="switch" role="switch" aria-checked={isPrivate} aria-label="Private payment" onClick={() => setIsPrivate(!isPrivate)} />
+                </div>
+              </div>
+
+              <div className="step-panel step-2">
+                {isPrivate ? (
+                  <>
+                    <label htmlFor="meta">Your private address</label>
+                    <input
+                      id="meta" value={metaAddress} placeholder="st:eth:0x…" autoComplete="off" spellCheck={false}
+                      aria-invalid={Boolean(metaError)} aria-describedby={metaError ? "meta-error" : undefined}
+                      onChange={(e) => setMetaAddress(e.target.value)}
+                      onBlur={() => setTouched((t) => ({ ...t, meta: true }))}
+                    />
+                    {metaError && <p className="field-error" id="meta-error" role="alert">{metaError}</p>}
+                    <div className="share-row">
+                      <button className="btn ghost btn-small" onClick={enablePrivateReceiving}>
+                        {hasKeys ? "Replace private keys" : "Enable private receiving"}
+                      </button>
+                      {hasKeys && (
+                        <button className="btn ghost btn-small" onClick={backupKeys}>Download key backup</button>
+                      )}
+                    </div>
+                    <p className="caption" style={{ marginTop: 8 }}>
+                      Testnet keys are stored in this browser only. Lose them and private payments cannot be found. No reset.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <label htmlFor="recipient">Recipient address</label>
+                    <div className="row">
+                      <input
+                        id="recipient" value={recipient} placeholder="0x…" autoComplete="off" spellCheck={false}
+                        aria-invalid={Boolean(recipientError)} aria-describedby={recipientError ? "recipient-error" : undefined}
+                        onChange={(e) => setRecipient(e.target.value)}
+                        onBlur={() => setTouched((t) => ({ ...t, recipient: true }))}
+                      />
+                      <button type="button" className="btn ghost" style={{ flex: "0 0 auto" }} onClick={pasteRecipient}>Paste</button>
+                    </div>
+                    {recipientError
+                      ? <p className="field-error" id="recipient-error" role="alert">{recipientError}</p>
+                      : recipientValid && <p className="field-ok">Receiving at {shortAddr(recipient.trim())} on Ink Sepolia.</p>}
+                  </>
+                )}
+                <p className="honest create-honest">
+                  {isPrivate
+                    ? "Their address stays private. Amount and time are public on Ink."
+                    : "Wallet, recipient, amount and time are public on Ink."}
+                </p>
+              </div>
+
+              <div className="create-actions">
+                {step === 2 && (
+                  <button type="button" className="btn ghost create-back" onClick={() => setStep(1)}>Back</button>
+                )}
+                {step === 1 && (
+                  <button
+                    type="button" className="btn full create-next"
+                    onClick={() => {
+                      setTouched((t) => ({ ...t, amount: true }));
+                      if (fieldError("amount")) { document.getElementById("amount")?.focus(); return; }
+                      setStep(2);
+                      document.getElementById("create")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  >
+                    Continue
+                  </button>
+                )}
+                <button className="btn full create-submit" onClick={create} disabled={creating} aria-busy={creating}>
+                  {creating ? "Creating your short link…" : "Create link"}
+                </button>
+              </div>
               <p className="caption" style={{ marginTop: 12, textAlign: "center" }}>
                 No account. No custody. Testnet only.
               </p>
             </section>
-
           </div>
         </section>
       </main>

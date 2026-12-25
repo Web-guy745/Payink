@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import ThemeToggle from "../../components/ThemeToggle";
-import { GridIcon, LinkIcon, LockIcon, ReceiptIcon, CheckIcon } from "../../components/icons";
+import { GridIcon, LinkIcon, LockIcon, ReceiptIcon, CheckIcon, HomeIcon, PlusIcon } from "../../components/icons";
 import { encodePayload, type PaymentLink, type Receipt } from "../../lib/payink";
 import { isExpired } from "../../lib/shortlink";
 
@@ -110,10 +110,29 @@ export default function Dashboard() {
           <section className="hero-number" aria-label="Summary">
             <p className="eyebrow">Received · {monthName}</p>
             <div className="value">{fmt(receivedThisMonth)} ETH</div>
+            <svg className="hero-spark" viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={`Cumulative received over 30 days: ${fmt(chart.total)}`}>
+              <path d={chart.area} fill="var(--chart-fill)" stroke="none" />
+              <path d={chart.line} fill="none" stroke="var(--text)" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
             <p className="stat-line">
               {privateCount} private payment{privateCount === 1 ? "" : "s"} · {links.length} active link{links.length === 1 ? "" : "s"} · {receipts.length} receipt{receipts.length === 1 ? "" : "s"}
             </p>
           </section>
+
+          <div className="quick-actions" aria-label="Quick actions">
+            <a className="quick-action" href="/#create"><PlusIcon /> Create</a>
+            <button
+              type="button" className="quick-action"
+              onClick={async () => {
+                const url = location.origin;
+                if (navigator.share) { try { await navigator.share({ title: "Payink on Ink", text: "Get paid with a link on Ink.", url }); } catch { /* dismissed */ } }
+                else await navigator.clipboard.writeText(url);
+              }}
+            >
+              <LinkIcon /> Share
+            </button>
+            <a className="quick-action" href="/#private"><LockIcon /> Private</a>
+          </div>
 
           <section className="card overview-panel" aria-label="Received and recent payments">
             <div className="chart-col">
@@ -209,8 +228,12 @@ export default function Dashboard() {
       </div>
 
       <nav className="bottom-nav" aria-label="Dashboard">
-        <a className="active" href="#overview"><GridIcon /> Overview</a>
+        <a className="active" href="#overview" aria-current="page"><HomeIcon /> Home</a>
         <a href="#links"><LinkIcon /> Links</a>
+        <a className="bottom-create" href="/#create" aria-label="Create a payment link">
+          <span className="bottom-create-disc"><PlusIcon /></span>
+          Create
+        </a>
         <a href="#recent"><LockIcon /> Inbox</a>
         <a href="#recent"><ReceiptIcon /> Receipts</a>
       </nav>

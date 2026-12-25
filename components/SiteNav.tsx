@@ -2,7 +2,7 @@ import ThemeToggle from "./ThemeToggle";
 
 export default function SiteNav({ dashboardLabel = "Open dashboard", minimal = false }: { dashboardLabel?: string; minimal?: boolean }) {
   return (
-    <header className="site-nav">
+    <header className={`site-nav${minimal ? " minimal-nav" : ""}`}>
       <div className="nav-inner">
         <a className="brand" href="/" aria-label="Payink on Ink home">
           <img className="logo" src="/logo-mono-black.png" alt="payink" />

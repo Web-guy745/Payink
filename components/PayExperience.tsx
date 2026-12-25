@@ -351,6 +351,7 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
             </div>
           )}
           {error && <p className="error" role="alert" style={{ marginBottom: 12 }}>{error}</p>}
+          <div className="pay-cta">
           <button className="btn full" disabled={busy} onClick={pay} aria-busy={busy}>
             {busy
               ? `${STEP_LABELS[step as keyof typeof STEP_LABELS]}…`
@@ -358,6 +359,7 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
                 ? `Pay again · ${link!.amount} ${symbol}`
                 : `Pay ${link!.amount} ${symbol}`}
           </button>
+          </div>
         </>
       )}
       <p className="caption" style={{ textAlign: "center", marginTop: 12 }}>

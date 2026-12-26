@@ -4,6 +4,7 @@ import DashboardShell from "../../components/DashboardShell";
 import { LinkIcon, LockIcon, CheckIcon } from "../../components/icons";
 import { encodePayload, type PaymentLink, type Receipt } from "../../lib/payink";
 import { isExpired } from "../../lib/shortlink";
+import { PAID_LABEL, RECENT_RECEIPTS_LABEL, totalPaidInMonth } from "../../lib/pending";
 
 function displaySlug(url: string, id: string): string {
   try {
@@ -49,9 +50,9 @@ export default function Dashboard() {
 
   const now = new Date();
   const monthName = now.toLocaleString("en-GB", { month: "long" });
-  const receivedThisMonth = receipts
-    .filter((r) => { const d = new Date(r.paidAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); })
-    .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+  // Receipts on this device are payments this wallet made, so the total
+  // is what was paid, not what was received.
+  const paidThisMonth = totalPaidInMonth(receipts, now);
   const privateCount = receipts.filter((r) => r.privateRecipient).length;
 
   const chart = useMemo(() => {
@@ -86,9 +87,9 @@ export default function Dashboard() {
           </div>
 
           <section className="hero-number" aria-label="Summary">
-            <p className="eyebrow">Received · {monthName}</p>
-            <div className="value">{fmt(receivedThisMonth)} ETH</div>
-            <svg className="hero-spark" viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={`Cumulative received over 30 days: ${fmt(chart.total)}`}>
+            <p className="eyebrow">{PAID_LABEL} · {monthName}</p>
+            <div className="value">{fmt(paidThisMonth)} ETH</div>
+            <svg className="hero-spark" viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={`Cumulative paid over 30 days: ${fmt(chart.total)}`}>
               <path d={chart.area} fill="var(--chart-fill)" stroke="none" />
               <path d={chart.line} fill="none" stroke="var(--text)" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
             </svg>
@@ -98,14 +99,14 @@ export default function Dashboard() {
           </section>
 
 
-          <section className="card overview-panel" aria-label="Received and recent payments">
+          <section className="card overview-panel" aria-label="Paid and recent receipts">
             <div className="chart-col">
               <div className="panel-head">
-                <h2>Received</h2>
+                <h2>{PAID_LABEL}</h2>
                 <span className="muted small">30 days</span>
               </div>
               <div className="chart">
-                <svg viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={`Cumulative received over 30 days: ${fmt(chart.total)}`}>
+                <svg viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={`Cumulative paid over 30 days: ${fmt(chart.total)}`}>
                   <path d={chart.area} fill="var(--chart-fill)" stroke="none" />
                   <path d={chart.line} fill="none" stroke="var(--text)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
                   {chart.coords.map(([x, y], i) => (
@@ -115,15 +116,15 @@ export default function Dashboard() {
                 <p className="chart-empty">
                   {chart.count === 0
                     ? "No payments in the last 30 days yet."
-                    : `${fmt(chart.total)} received across ${chart.count} payment${chart.count === 1 ? "" : "s"}.`}
+                    : `${fmt(chart.total)} paid across ${chart.count} payment${chart.count === 1 ? "" : "s"}.`}
                 </p>
               </div>
             </div>
 
             <div className="recent-col" id="recent">
-              <div className="panel-head"><h2>Recent</h2></div>
+              <div className="panel-head"><h2>{RECENT_RECEIPTS_LABEL}</h2></div>
               {receipts.length === 0 ? (
-                <p className="row-box empty-box">No payments yet. Private payments will land here, recipient hidden.</p>
+                <p className="row-box empty-box">No payments yet. Receipts for payments you make will land here.</p>
               ) : (
                 <ul className="boxed-list">
                   {receipts.slice(0, 3).map((r) => (
@@ -134,7 +135,7 @@ export default function Dashboard() {
                           <strong>{r.privateRecipient ? "Private payment" : "Payment"}</strong>
                           <span className="meta">{r.memo || "Payment"} · {relTime(r.paidAt)}</span>
                         </span>
-                        <span className="amt">+{r.amount} {r.asset}</span>
+                        <span className="amt">{r.amount} {r.asset}</span>
                       </a>
                     </li>
                   ))}
@@ -187,7 +188,7 @@ export default function Dashboard() {
               </ul>
             )}
           </section>
-          <p className="dash-foot">Private recipient, amount and time public on Ink. Payink never holds your funds.</p>
+          <p className="dash-foot">Private recipient stays hidden. Amount and time are public on Ink. Payink never holds your funds.</p>
         </main>
     </DashboardShell>
   );

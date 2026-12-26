@@ -25,6 +25,18 @@ export function friendlyWalletError(e: unknown): FriendlyError {
   if (code === -32002 || /already pending|request already/.test(text)) {
     return { kind: "pending", message: "Your wallet already has a request open. Approve or dismiss it there, then try again." };
   }
+  if (/announcement reverted/.test(text)) {
+    return {
+      kind: "reverted",
+      message: "The private announcement reverted on Ink Sepolia, so the recipient cannot find this payment yet. Retry the announcement.",
+    };
+  }
+  if (/payment reverted|transaction reverted|execution reverted/.test(text)) {
+    return {
+      kind: "reverted",
+      message: "This payment reverted on Ink Sepolia. No funds moved, and no receipt was stored. You can try paying again.",
+    };
+  }
   if (/insufficient funds|insufficient balance|exceeds balance/.test(text)) {
     return {
       kind: "insufficient",

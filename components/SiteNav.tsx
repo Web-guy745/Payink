@@ -1,5 +1,8 @@
 import ThemeToggle from "./ThemeToggle";
 
+/* minimal = landing entry screen: logo only, no toggle, no nav, no second
+   action competing with "Open dashboard". Other pages get logo, theme
+   toggle and the one dashboard action. */
 export default function SiteNav({ dashboardLabel = "Open dashboard", minimal = false }: { dashboardLabel?: string; minimal?: boolean }) {
   return (
     <header className={`site-nav${minimal ? " minimal-nav" : ""}`}>
@@ -8,16 +11,11 @@ export default function SiteNav({ dashboardLabel = "Open dashboard", minimal = f
           <img className="logo" src="/logo-mono-black.png" alt="payink" />
         </a>
         {!minimal && (
-          <nav className="nav-links" aria-label="Primary">
-            <a href="/#private">Private</a>
-            <a href="/#how">How it works</a>
-            <a href="/#create">Create</a>
-          </nav>
+          <div className="nav-actions">
+            <ThemeToggle />
+            <a className="btn btn-nav" href="/dashboard">{dashboardLabel}</a>
+          </div>
         )}
-        <div className="nav-actions">
-          <ThemeToggle />
-          <a className="btn btn-nav" href="/dashboard">{dashboardLabel}</a>
-        </div>
       </div>
     </header>
   );

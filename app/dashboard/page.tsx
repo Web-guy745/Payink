@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import ThemeToggle from "../../components/ThemeToggle";
-import { GridIcon, LinkIcon, LockIcon, ReceiptIcon, CheckIcon, HomeIcon, PlusIcon } from "../../components/icons";
+import DashboardShell from "../../components/DashboardShell";
+import { LinkIcon, LockIcon, CheckIcon } from "../../components/icons";
 import { encodePayload, type PaymentLink, type Receipt } from "../../lib/payink";
 import { isExpired } from "../../lib/shortlink";
 
@@ -38,14 +38,12 @@ const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 6 
 export default function Dashboard() {
   const [links, setLinks] = useState<SavedLink[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
-  const [privateOn, setPrivateOn] = useState(false);
   const [copiedId, setCopiedId] = useState("");
 
   useEffect(() => {
     try {
       setLinks(JSON.parse(localStorage.getItem("payink-links") || "[]"));
       setReceipts(JSON.parse(localStorage.getItem("payink-receipts") || "[]"));
-      setPrivateOn(Boolean(localStorage.getItem("payink-meta")));
     } catch { /* corrupted storage reads as empty */ }
   }, []);
 
@@ -76,26 +74,7 @@ export default function Dashboard() {
   }, [receipts]);
 
   return (
-    <div className="dash">
-      <aside className="sidebar slim">
-        <a href="/" aria-label="Payink on Ink home"><img className="logo" src="/logo-mono-black.png" alt="payink" /></a>
-        <a className="side-item active" href="#overview"><GridIcon /> Overview</a>
-        <a className="side-item" href="#links"><LinkIcon /> Payment links</a>
-        <a className="side-item" href="#recent"><LockIcon /> Private inbox</a>
-        <a className="side-item" href="#recent"><ReceiptIcon /> Receipts</a>
-        <div className="spacer" />
-        <p className="private-line"><LockIcon /> {privateOn ? "Private receiving on" : "Private receiving off"}</p>
-        <ThemeToggle />
-      </aside>
-
-      <div>
-        <div className="dash-topbar">
-          <a className="brand" href="/" aria-label="Payink on Ink home"><img className="logo" src="/logo-mono-black.png" alt="payink" /></a>
-          <div className="spacer" />
-          <ThemeToggle />
-          <a className="btn btn-nav" href="/#create">+ New link</a>
-        </div>
-
+    <DashboardShell active="overview">
         <main className="dash-main minimal" id="overview">
           <div className="dash-head">
             <div>
@@ -104,7 +83,6 @@ export default function Dashboard() {
                 {now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · Ink Sepolia testnet
               </p>
             </div>
-            <a className="btn btn-nav dash-new" href="/#create">+ New link</a>
           </div>
 
           <section className="hero-number" aria-label="Summary">
@@ -119,20 +97,6 @@ export default function Dashboard() {
             </p>
           </section>
 
-          <div className="quick-actions" aria-label="Quick actions">
-            <a className="quick-action" href="/#create"><PlusIcon /> Create</a>
-            <button
-              type="button" className="quick-action"
-              onClick={async () => {
-                const url = location.origin;
-                if (navigator.share) { try { await navigator.share({ title: "Payink on Ink", text: "Get paid with a link on Ink.", url }); } catch { /* dismissed */ } }
-                else await navigator.clipboard.writeText(url);
-              }}
-            >
-              <LinkIcon /> Share
-            </button>
-            <a className="quick-action" href="/#private"><LockIcon /> Private</a>
-          </div>
 
           <section className="card overview-panel" aria-label="Received and recent payments">
             <div className="chart-col">
@@ -185,7 +149,7 @@ export default function Dashboard() {
               {links.length > 3 && <span className="muted small">{links.length} total</span>}
             </div>
             {links.length === 0 ? (
-              <p className="row-box empty-box">No links yet. <a href="/#create">Create your first link</a>.</p>
+              <p className="row-box empty-box">No links yet.</p>
             ) : (
               <ul className="boxed-list">
                 {links.map((l) => {
@@ -225,18 +189,6 @@ export default function Dashboard() {
           </section>
           <p className="dash-foot">Private recipient, amount and time public on Ink. Payink never holds your funds.</p>
         </main>
-      </div>
-
-      <nav className="bottom-nav" aria-label="Dashboard">
-        <a className="active" href="#overview" aria-current="page"><HomeIcon /> Home</a>
-        <a href="#links"><LinkIcon /> Links</a>
-        <a className="bottom-create" href="/#create" aria-label="Create a payment link">
-          <span className="bottom-create-disc"><PlusIcon /></span>
-          Create
-        </a>
-        <a href="#recent"><LockIcon /> Inbox</a>
-        <a href="#recent"><ReceiptIcon /> Receipts</a>
-      </nav>
-    </div>
+    </DashboardShell>
   );
 }

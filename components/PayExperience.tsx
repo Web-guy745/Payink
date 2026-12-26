@@ -251,7 +251,7 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
       <section className="card pay-card">
         <h2>{copy[0]}</h2>
         <p className="muted" style={{ marginTop: 12 }}>{copy[1]}</p>
-        <a className="btn ghost" style={{ marginTop: 24 }} href="/">Create your own link</a>
+        <a className="btn ghost" style={{ marginTop: 24 }} href="/dashboard/create">Create your own link</a>
       </section>
     </main><SiteFooter /></>);
   }

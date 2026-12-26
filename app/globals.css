@@ -290,7 +290,6 @@ input[aria-invalid="true"]{outline:2px solid var(--error);outline-offset:2px}
 .private-line{display:flex;align-items:center;gap:var(--s8);color:#aeaeb2;font-size:14px;padding:0 var(--s16);margin-bottom:var(--s12)}
 .private-line svg{width:16px;height:16px;flex:none}
 .dash-main.minimal{max-width:1240px}
-.dash-new{margin-inline-start:auto}
 .hero-number{margin-top:var(--s40)}
 .hero-number .value{font-size:clamp(48px,6vw,72px);font-weight:600;letter-spacing:-.03em;line-height:1.05;margin-top:var(--s12);word-break:break-all}
 .stat-line{color:var(--muted);margin-top:var(--s12)}
@@ -322,7 +321,6 @@ html[data-theme="dark"] .row-disc{background:#1c1c1e}
   .minimal .hero{padding:var(--s48) 0 var(--s32)}
   .minimal-card{padding:var(--s24);border-radius:28px}
   .minimal-card .qr-box{width:104px;height:104px}
-  .dash-new{display:none}
   .hero-number{margin-top:var(--s32)}
   .overview-panel{padding:var(--s24)}
   .row-box{padding:var(--s16)}
@@ -373,7 +371,6 @@ html:not([data-theme="dark"]) .eraora-stem{background:#e8e8ed}
 .create-actions{margin-top:var(--s24);display:flex;gap:var(--s12)}
 .create-actions .create-submit{flex:1}
 .create-next,.create-back{display:none}
-.quick-actions{display:none}
 .hero-spark{display:none}
 
 @media(max-width:839px){
@@ -424,9 +421,6 @@ html:not([data-theme="dark"]) .eraora-stem{background:#e8e8ed}
   .hero-number .value{font-size:36px;margin-top:var(--s8)}
   .hero-spark{display:block;width:100%;height:64px;margin-top:var(--s12)}
   .stat-line{font-size:13px;margin-top:var(--s8)}
-  .quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s12);margin-top:var(--s16)}
-  .quick-action{display:flex;align-items:center;justify-content:center;gap:var(--s8);min-height:56px;background:var(--surface);border:1px solid var(--hair);border-radius:18px;color:var(--text);text-decoration:none;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-  .quick-action svg{width:18px;height:18px}
   .overview-panel{padding:var(--s20);margin-top:var(--s16);border-radius:24px}
   .overview-panel .chart-col{display:none}
   .panel-head h2{font-size:17px}
@@ -479,3 +473,25 @@ html:not([data-theme="dark"]) .eraora-stem{background:#e8e8ed}
 .eraora-copy .hl::after{background:var(--text);mix-blend-mode:normal}
 .eraora-copy .hl::before{content:attr(data-text);position:absolute;left:0;top:0;color:var(--bg);clip-path:inset(64% 0 0 0);z-index:1;pointer-events:none}
 @media(max-width:640px){.site-nav .btn-nav{display:none}}
+
+/* Dashboard entry + single nav (2026-12-26): landing is an entry screen
+   only (logo, ERAORA headline/subline, Open dashboard). Create lives at
+   /dashboard/create inside the dashboard shell; one nav per viewport. */
+.entry .eraora-hero{min-height:calc(100svh - 72px)}
+.create-main{max-width:960px}
+.create-main .create-section{padding:var(--s32) 0 var(--s40)}
+.create-main .create-head{max-width:640px;margin-inline:auto;text-align:start}
+.create-main .create-head h1{font-size:clamp(32px,4vw,44px);letter-spacing:-.02em;font-weight:600}
+.create-flow .minimal-card{margin:0 auto var(--s32)}
+@media(max-width:839px){
+  .entry .eraora-hero{min-height:calc(100svh - 64px)}
+  .create-main{padding:var(--s20) var(--s16) calc(124px + env(safe-area-inset-bottom))}
+  .create-main .create-section{padding:var(--s8) 0 var(--s24)}
+  .create-main .create-head{margin-bottom:var(--s20)}
+  .create-main .create-head h1{font-size:28px}
+  .create-flow .minimal-card{margin:0 0 var(--s20)}
+  /* One sticky element only: the bottom nav. Create actions stay in flow
+     so they never stack over the nav or cover the private toggle. */
+  .create-main .create-actions{position:static;background:transparent;border:0;padding:0;box-shadow:none}
+  .bottom-nav a.bottom-create.active{color:var(--text);font-weight:600;background:transparent}
+}

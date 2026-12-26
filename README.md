@@ -39,8 +39,15 @@ npm test           # unit tests
   amount and time stay public — the UI says so. Never marketed as anonymous.
 - **Receipt** — amount, private/public, date, reveal-transaction tap to the
   Ink Sepolia explorer.
-- **Dashboard** — links + payments stored in this browser (localStorage).
-- **Light / dark mode** — toggle in the nav (and dashboard sidebar/top bar).
+- **Landing** — entry screen only ("Get paid with a link." / "One link.
+  Straight to your wallet. Private if you like.") with one action:
+  Open dashboard.
+- **Dashboard** — single navigation (sidebar on desktop, floating bottom
+  nav with centre Create on mobile); create flow lives at
+  `/dashboard/create`. Links + payments stored in this browser
+  (localStorage).
+- **Light / dark mode** — toggle in the dashboard sidebar/top bar (and
+  pay/receipt nav); the landing entry screen has no toggle.
   Choice persists in `localStorage` (`payink-theme`); first visit follows the
   system preference. UI matches the approved landing/dashboard mocks in both
   modes; grain shade is background-only, cards stay solid.

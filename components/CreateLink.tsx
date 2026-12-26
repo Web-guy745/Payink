@@ -10,6 +10,8 @@ import {
 import {
   encryptLink, expiryFromDays, expiryLabel, EXPIRY_OPTIONS, generateShortId, shortLinkUrl,
 } from "../lib/shortlink";
+import { amountBucket, expiryBucket } from "../lib/analytics";
+import { trackAnalytics } from "../lib/analytics-client";
 
 type FieldErrors = { amount?: string; recipient?: string; meta?: string };
 type Created = { url: string; short: boolean; expiresAt: number | null };
@@ -138,6 +140,11 @@ export default function CreateLink() {
         setNotice("Short links are unavailable right now, so this is a self-contained long link instead. It works the same way.");
       }
       setCreated({ url, short, expiresAt });
+      trackAnalytics({
+        event: "link_created", route: "create",
+        mode: isPrivate ? "private" : "public", asset,
+        amountBucket: amountBucket(amount), expiryBucket: expiryBucket(expiryDays),
+      });
       setQr(await QRCode.toDataURL(url, { width: 440, margin: 1 }));
       const saved = JSON.parse(localStorage.getItem("payink-links") || "[]");
       saved.unshift({ ...payload, url });

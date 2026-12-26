@@ -7,6 +7,7 @@ import {
 } from "../../lib/pending";
 import { connectWallet, publicClient, walletClient } from "../../lib/wallet";
 import SiteNav, { SiteFooter } from "../../components/SiteNav";
+import PageView from "../../components/PageView";
 
 export default function ReceiptPage() {
   const [r, setR] = useState<Receipt | null>(null);
@@ -89,7 +90,7 @@ export default function ReceiptPage() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  return (<><SiteNav /><main className="center"><section className="card pay-card receipt-card">
+  return (<><SiteNav /><PageView route="receipt" /><main className="center"><section className="card pay-card receipt-card">
     {!reverted && <img className="guardian" src="/guardian-success.png" alt="Guardian celebrating" />}
     <h2>{reverted
       ? "Payment reverted."

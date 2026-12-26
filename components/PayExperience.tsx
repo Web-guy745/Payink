@@ -18,6 +18,9 @@ import {
   injectedWallet, mobileWalletLinks, onWalletChange, publicClient, walletClient, walletName,
 } from "../lib/wallet";
 import SiteNav, { SiteFooter } from "./SiteNav";
+import PageView from "./PageView";
+import { amountBucket, errorCategory } from "../lib/analytics";
+import { trackAnalytics } from "../lib/analytics-client";
 import { LockIcon, CheckIcon } from "./icons";
 
 type LoadState =
@@ -65,6 +68,7 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
   const [resumeError, setResumeError] = useState("");
   const [copied, setCopied] = useState(false);
   const busyRef = useRef(false);
+  const openedRef = useRef(false);
 
   const link = load.kind === "ready" ? load.link : null;
   const busy = step !== "idle" && step !== "announce-failed" && step !== "done";
@@ -99,6 +103,14 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
         if (isExpired(parsed.expiresAt)) { if (!cancelled) setLoad({ kind: "expired" }); return; }
         if (!cancelled) {
           setLoad({ kind: "ready", link: parsed });
+          if (!openedRef.current) {
+            openedRef.current = true;
+            trackAnalytics({
+              event: "link_opened", route: "pay",
+              mode: parsed.metaAddress ? "private" : "public", asset: parsed.asset,
+              amountBucket: amountBucket(parsed.amount),
+            });
+          }
           setAlreadyPaid(savedReceipts().find((r) => r.linkId === parsed.id) || null);
           // A payment sent before a tab close or RPC timeout resumes here
           // instead of reopening Pay or stranding a private payment.
@@ -159,6 +171,20 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
   }
 
   function finish(receipt: Receipt, opts?: { keepPending?: boolean }) {
+    // Server verifies both transactions on Ink Sepolia before counting;
+    // the hashes are deduplicated by salted digest and never stored.
+    trackAnalytics({
+      event: "payment_confirmed", route: "pay",
+      mode: receipt.privateRecipient ? "private" : "public",
+      asset: receipt.asset === "ETH" ? "ETH" : "TOKEN",
+      amountBucket: amountBucket(receipt.amount), txHash: receipt.txHash,
+    });
+    if (receipt.announceTxHash) {
+      trackAnalytics({
+        event: "announcement_confirmed", route: "pay", mode: "private",
+        txHash: receipt.announceTxHash,
+      });
+    }
     storeReceipt(receipt);
     if (!opts?.keepPending) {
       clearPending(localStorage, receipt.txHash);
@@ -271,6 +297,7 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
       const from = await connectWallet();
       setAccount(from);
       setChainId(INK_SEPOLIA.id);
+      trackAnalytics({ event: "wallet_connected", route: "pay", mode: link.metaAddress ? "private" : "public" });
 
       const isPrivate = Boolean(link.metaAddress);
       const stealth = isPrivate ? deriveStealthAddress(link.metaAddress!) : null;
@@ -285,6 +312,11 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
         }
       }
 
+      trackAnalytics({
+        event: "payment_started", route: "pay",
+        mode: isPrivate ? "private" : "public", asset: link.asset,
+        amountBucket: amountBucket(link.amount),
+      });
       setStep("confirming");
       const wc = walletClient();
       const txHash = link.asset === "ETH"
@@ -345,6 +377,12 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
       }
       // Any other failure after sending (RPC timeout, tab trouble) keeps
       // the pending record, so Pay stays blocked until reconciliation.
+      trackAnalytics({
+        event: "payment_failed", route: "pay",
+        mode: link.metaAddress ? "private" : "public", asset: link.asset,
+        amountBucket: amountBucket(link.amount),
+        errorCategory: errorCategory(e instanceof Error ? e.message : ""),
+      });
       setStep("idle");
       setError(friendlyWalletError(e).message);
     } finally {
@@ -395,7 +433,7 @@ export default function PayExperience({ shortId }: { shortId?: string }) {
   const expires = expiryLabel(link!.expiresAt);
   const stepIndex = step === "connecting" ? 0 : step === "confirming" ? 1 : step === "settling" ? 2 : step === "announcing" ? 3 : -1;
 
-  return (<><SiteNav /><main className="center">
+  return (<><SiteNav /><PageView route="pay" /><main className="center">
     <section className="card pay-card" aria-label="Payment request">
       <p className="eyebrow">Payment request{expires ? ` · ${expires}` : ""}</p>
       <div className="amount">{link!.amount} {symbol}</div>

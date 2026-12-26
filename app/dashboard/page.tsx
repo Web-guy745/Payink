@@ -5,6 +5,7 @@ import { LinkIcon, LockIcon, CheckIcon } from "../../components/icons";
 import { encodePayload, type PaymentLink, type Receipt } from "../../lib/payink";
 import { isExpired } from "../../lib/shortlink";
 import { PAID_LABEL, RECENT_RECEIPTS_LABEL, totalPaidInMonth } from "../../lib/pending";
+import PageView from "../../components/PageView";
 
 function displaySlug(url: string, id: string): string {
   try {
@@ -76,6 +77,7 @@ export default function Dashboard() {
 
   return (
     <DashboardShell active="overview">
+      <PageView route="dashboard" />
         <main className="dash-main minimal" id="overview">
           <div className="dash-head">
             <div>

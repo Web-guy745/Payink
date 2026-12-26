@@ -26,6 +26,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <span>Payink on Ink. Payment links, beautifully simple.</span>
       <span>Ink Sepolia testnet only. No real funds. Payink never holds your funds.</span>
+      <span>Aggregate testnet analytics only, kept 90 days. No memos, recipients, keys or wallet profiles. <a href="/privacy">Privacy</a></span>
     </footer>
   );
 }

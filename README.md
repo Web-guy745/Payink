@@ -46,6 +46,14 @@ npm test           # unit tests
   nav with centre Create on mobile); create flow lives at
   `/dashboard/create`. Links + payments stored in this browser
   (localStorage).
+- **Testnet analytics** — password-protected `/admin` dashboard with
+  aggregate events only (page views in the dashboard, links created/opened,
+  wallets connected, payments started/confirmed/failed, announcements).
+  No memos, recipients, keys, IP addresses, wallet profiles or exact
+  amounts; confirmed payments/announcements are verified on Ink Sepolia
+  and deduplicated without storing transaction hashes. Events expire
+  after 90 days. Set `PAYINK_ADMIN_PASSWORD` in Vercel (see
+  `.env.example`); there is no default password. Notice at `/privacy`.
 - **Light / dark mode** — toggle in the dashboard sidebar/top bar (and
   pay/receipt nav); the landing entry screen has no toggle.
   Choice persists in `localStorage` (`payink-theme`); first visit follows the
